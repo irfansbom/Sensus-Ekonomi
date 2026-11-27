@@ -40,28 +40,39 @@ AMBANG_NTB = -5_000_000  # nilai tambah <= -5 juta
 # OPSI_SEMUA_DATA = "Semua data"
 OPSI_CEK_1 = f"Output >= {AMBANG_OUTPUT:,} & flag_rasio_3 = 1"
 OPSI_CEK_2 = f"Nilai tambah <= {AMBANG_NTB:,} & flag_rasio_3 = 1"
-# OPSI_CEK_3 = "Nilai tambah < 0 ATAU flag_rasio_3 = 1"
 OPSI_CEK_4 = "Target 13 oktober"
-OPSI_CEK = [ OPSI_CEK_4,OPSI_CEK_1, OPSI_CEK_2 ]
+OPSI_CEK_3 = "Nilai tambah 0-40 Juta"
+OPSI_CEK_5 = "Nilai tambah > 40 Juta"
+OPSI_CEK_6 = "Nilai tambah < 0"
+OPSI_CEK = [ OPSI_CEK_4,OPSI_CEK_1, OPSI_CEK_2, OPSI_CEK_3, OPSI_CEK_5, OPSI_CEK_6]
 INDEX_CEK_DEFAULT = OPSI_CEK.index(OPSI_CEK_4)  # filter yang aktif saat halaman dibuka
 
 # CAST agar aman kalau flag tersimpan '1' / '1.0' (TEXT)
 FLAG_3 = "CAST(flag_rasio_3_ntb_output AS REAL) = 1"
 FLAG_3_new = "CAST(flag_3_new AS REAL) = 1"
-FLAG_3 = "CAST(flag_rasio_3_ntb_output AS REAL) = 1"
-FLAG_3_new = "CAST(flag_3_new AS REAL) = 1"
 KONDISI_CEK = {
+    OPSI_CEK_4: f"{FLAG_3_new}",
     OPSI_CEK_1: f"metrik_output >= {AMBANG_OUTPUT} AND {FLAG_3} AND {FLAG_3_new}",
     OPSI_CEK_2: f"metrik_nilai_tambah <= {AMBANG_NTB} AND {FLAG_3} AND {FLAG_3_new}",
-    # OPSI_CEK_3: f"(metrik_nilai_tambah < 0 OR {FLAG_3})",
-    OPSI_CEK_4: f"{FLAG_3_new}",
+    OPSI_CEK_3: f"(metrik_nilai_tambah >= 0 AND metrik_nilai_tambah < 40000000) AND {FLAG_3_new}",
+    OPSI_CEK_5: f"metrik_nilai_tambah >= 40000000 AND {FLAG_3_new}",
+    OPSI_CEK_6: f"metrik_nilai_tambah < 0 AND {FLAG_3_new}",
 }
 DESKRIPSI_CEK = {
+    OPSI_CEK_4: "Usaha Flag 3 & agregat kblinya diluar range rasio ntb/output perkategori",
     OPSI_CEK_1: f"Hanya baris dengan metrik_output >= {AMBANG_OUTPUT:,} dan flag_rasio_3_ntb_output = 1.",
     OPSI_CEK_2: f"Hanya baris dengan metrik_nilai_tambah <= {AMBANG_NTB:,} dan flag_rasio_3_ntb_output = 1.",
-    # OPSI_CEK_3: "Hanya baris dengan metrik_nilai_tambah < 0 atau flag_rasio_3_ntb_output = 1.",
-    OPSI_CEK_4: "Usaha Flag 3 & agregat kblinya diluar range rasio ntb/output perkategori"
+    OPSI_CEK_3: f"Hanya baris dengan metrik_nilai_tambah antara 0 dan 40 juta dan flag_rasio_3_ntb_output = 1.",
+    OPSI_CEK_5: f"Hanya baris dengan metrik_nilai_tambah >= 40 juta dan flag_rasio_3_ntb_output = 1.",
+    OPSI_CEK_6: f"Hanya baris dengan metrik_nilai_tambah Negatif dan flag_rasio_3_ntb_output = 1.",
 }
+PENJELASAN = """
+1. **Yang tampil**: usaha pada KBLI di suatu kabupaten/kota yang rasio **NTB / output**-nya (flag 3) berada di luar range.
+2. **Satu KBLI bermasalah, semua usahanya tampil.** Rasio dihitung secara agregat per KBLI per kabupaten/kota, jadi semua usaha di kelompok itu ikut ditampilkan, bukan hanya yang nilainya janggal.
+3. **Data diperbarui setiap hari** dari SQLab/Transdata, sehingga jumlah usaha bisa berubah.
+4. **Status otomatis**: jika rasio agregat sudah masuk range, status menjadi **selesai**. Jika masih di luar range, status tetap **belum selesai**.
+5. **Jumlah bisa lebih banyak** dari dashboard cleaning pusat tanggal 13, karena di sini usaha yang baru masuk juga ikut dihitung.
+"""
 
 # ---------- Filter status penyelesaian ----------
 OPSI_STATUS_SEMUA = "Semua status"
@@ -72,7 +83,7 @@ KONDISI_STATUS = {
     OPSI_STATUS_BELUM: "COALESCE(status_penyelesaian, 0) <> 1",
     OPSI_STATUS_SELESAI: "COALESCE(status_penyelesaian, 0) = 1",
 }
-
+OPSI_REKAP = "(Rekap semua kategori)"
 # ---------- CSV monitoring (update dari DB) ----------
 MONITORING_DIR = BASE_DIR / "monitoring_ntb"  # ubah kalau foldernya di tempat lain
 TEKS_SUDAH = "Sudah ditindaklanjuti"
@@ -92,8 +103,8 @@ KOLOM_OUTPUT_MONEV = [
 ENCODING_KANDIDAT = ("utf-8-sig", "cp1252", "latin-1")  # latin-1 selalu berhasil
 
 # ---------- Cross tabel ----------
-TGL_MULAI = date(2026, 10, 11)
-TGL_AKHIR = date(2026, 10, 16)
+TGL_MULAI = date(2026, 10, 15)
+TGL_AKHIR = date(2026, 10, 31)
 DAFTAR_TGL = [
     TGL_MULAI + timedelta(days=i) for i in range((TGL_AKHIR - TGL_MULAI).days + 1)
 ]
@@ -236,6 +247,9 @@ def bangun_where(
     where = f"WHERE {' AND '.join(syarat)}" if syarat else ""
     return where, params
 
+def tampil_penjelasan():
+    with st.expander("Penjelasan data", expanded=True):
+        st.markdown(PENJELASAN)
 
 def _tuple(d):
     """dict -> tuple terurut (hashable, aman untuk st.cache_data)."""
@@ -631,11 +645,12 @@ def kontrol_halaman(pos, kunci, dasar_hal, ukuran_awal, total_hal):
     )
 
 
-def tampil_raw(kunci, filter_kolom, cek, cari, status, judul, info, nama_file):
+def tampil_raw(kunci, filter_kolom, cek, cari, status, judul, nama_file, info=()):
     total, selesai = get_ringkas(filter_kolom, cek, cari, status)
 
     st.subheader(judul)
-    st.caption(" ".join(info))
+    if info:
+        st.caption(" ".join(info))
     c1, c2, c3 = st.columns(3)
     c1.metric("Jumlah usaha", f"{total:,}")
     c2.metric("Selesai", f"{selesai:,}")
@@ -691,6 +706,7 @@ def halaman_data(utama, kedua, judul_halaman):
     kedua : kolom filter silang (opsional, default Semua)
     """
     st.title(judul_halaman)
+    tampil_penjelasan()
 
     col1, col2, col3 = st.columns(3)
     pilih_utama = col1.selectbox(
@@ -748,7 +764,6 @@ def halaman_data(utama, kedua, judul_halaman):
         judul = (
             f"Data rinci {pilih_utama}" if pilih_utama != SEMUA else "Hasil pencarian"
         )
-        
         if pilih_kedua != SEMUA:
             judul += f" | {LABEL[kedua]}: {pilih_kedua}"
         if cari:
@@ -765,14 +780,16 @@ def halaman_data(utama, kedua, judul_halaman):
             nama_file += f"_{status.replace(' ', '_')}"
         if cari:
             nama_file += f"_{cari}"
-        info = []
-        info.append(DESKRIPSI_CEK[cek])
-        # st.caption(" ".join(info))
-        tampil_raw(utama, filter_kolom, cek, cari, status, judul,info, nama_file + ".csv")
 
-    # Tombol CSV monitoring: aktif kalau kode wilayah sudah dipilih
+        # Keterangan filter pengecekan (kosong kalau "Semua data")
+        info = [DESKRIPSI_CEK[cek]] if cek in DESKRIPSI_CEK else []
+
+        tampil_raw(
+            utama, filter_kolom, cek, cari, status, judul, nama_file + ".csv", info
+        )
+
+    # Tombol Excel monitoring: aktif kalau kode wilayah sudah dipilih
     unduh_monev(utama, filter_kolom)
-
 
 def halaman_wilayah():
     halaman_data("level_2_code", "kategori", "Data By Wilayah")
@@ -781,16 +798,56 @@ def halaman_wilayah():
 def halaman_kategori():
     halaman_data("kategori", "level_2_code", "Data By Kategori")
 
+@st.cache_data(show_spinner=False)
+def get_crosstab(
+    filter_kolom=(),
+    cek=OPSI_CEK_4,
+    hitung=OPSI_HITUNG_SELESAI,
+    per_kategori=True,
+):
+    where, params_where = bangun_where(dict(filter_kolom), cek)
+
+    selesai = "COALESCE(status_penyelesaian, 0) = 1"
+    syarat_tgl = f"{selesai} AND " if hitung == OPSI_HITUNG_SELESAI else ""
+
+    kolom_tgl, params_tgl = [], []
+    for t in DAFTAR_TGL:
+        kolom_tgl.append(
+            f"SUM(CASE WHEN {syarat_tgl}date(update_at) = ? THEN 1 ELSE 0 END) "
+            f'AS "{t:%d-%m}"'
+        )
+        params_tgl.append(t.isoformat())
+
+    # Rekap: satu baris per wilayah. Normal: satu baris per wilayah x kategori.
+    kolom_grup = "level_2_code, kategori" if per_kategori else "level_2_code"
+    kolom_kat = "kategori," if per_kategori else ""
+
+    sql = f"""
+        SELECT level_2_code AS wilayah,
+               {kolom_kat}
+               COUNT(*) AS jumlah_data,
+               {', '.join(kolom_tgl)},
+               SUM(CASE WHEN {selesai} THEN 1 ELSE 0 END) AS total_selesai,
+               SUM(CASE WHEN {selesai} THEN 0 ELSE 1 END) AS total_belum
+        FROM {TABEL} {where}
+        GROUP BY {kolom_grup}
+        ORDER BY {kolom_grup}
+    """
+    # Urutan placeholder di SQL: kolom tanggal dulu, baru WHERE
+    return query(sql, [*params_tgl, *params_where])
 
 def halaman_crosstab():
     st.title("Cross Tabel Wilayah x Kategori")
+    tampil_penjelasan() 
 
     c1, c2, c3 = st.columns(3)
     pilih_wil = c1.selectbox(
         "Filter kode wilayah", [SEMUA] + get_pilihan("level_2_code"), key="wil_crosstab"
     )
     pilih_kat = c2.selectbox(
-        "Filter kategori", [SEMUA] + get_pilihan("kategori"), key="kat_crosstab"
+        "Filter kategori",
+        [SEMUA, OPSI_REKAP] + get_pilihan("kategori"),
+        key="kat_crosstab",
     )
     cek = c3.selectbox(
         "Filter pengecekan", OPSI_CEK, index=INDEX_CEK_DEFAULT, key="cek_crosstab"
@@ -802,13 +859,15 @@ def halaman_crosstab():
         key="hitung_crosstab",
     )
 
+    rekap = pilih_kat == OPSI_REKAP
+
     aktif = {}
     if pilih_wil != SEMUA:
         aktif["level_2_code"] = pilih_wil
-    if pilih_kat != SEMUA:
+    if pilih_kat not in (SEMUA, OPSI_REKAP):
         aktif["kategori"] = pilih_kat
 
-    df = get_crosstab(_tuple(aktif), cek, hitung)
+    df = get_crosstab(_tuple(aktif), cek, hitung, per_kategori=not rekap)
     if df.empty:
         st.info("Tidak ada data yang cocok dengan filter.")
         return
@@ -816,8 +875,12 @@ def halaman_crosstab():
     # Baris total di paling bawah
     kolom_angka = [c for c in df.columns if c not in ("wilayah", "kategori")]
     total = df[kolom_angka].sum()
-    df_total = pd.DataFrame([{"wilayah": "TOTAL", "kategori": "", **total.to_dict()}])
-    tampil = pd.concat([df, df_total], ignore_index=True)
+    baris_total = {"wilayah": "TOTAL", **total.to_dict()}
+    if "kategori" in df.columns:
+        baris_total["kategori"] = ""
+    tampil = pd.concat([df, pd.DataFrame([baris_total])], ignore_index=True)[
+        list(df.columns)
+    ]
 
     m1, m2, m3 = st.columns(3)
     m1.metric("Jumlah data", f"{int(total['jumlah_data']):,}")
@@ -828,13 +891,16 @@ def halaman_crosstab():
         f"Kolom tanggal ({TGL_MULAI:%d-%m} s/d {TGL_AKHIR:%d-%m}-{TGL_AKHIR.year}) "
         "dihitung dari tanggal update_at. Total selesai/belum mencakup semua "
         "tanggal, termasuk baris yang update_at-nya kosong."
+        + (" Mode rekap: semua kategori digabung per wilayah." if rekap else "")
     )
     st.dataframe(tampil, use_container_width=True, hide_index=True)
 
     nama_file = "crosstab"
     if pilih_wil != SEMUA:
         nama_file += f"_{pilih_wil}"
-    if pilih_kat != SEMUA:
+    if rekap:
+        nama_file += "_rekap"
+    elif pilih_kat != SEMUA:
         nama_file += f"_{pilih_kat}"
     st.download_button(
         "Download CSV",
@@ -843,7 +909,6 @@ def halaman_crosstab():
         mime="text/csv",
         key="dl_crosstab",
     )
-
 
 pg = st.navigation(
     [

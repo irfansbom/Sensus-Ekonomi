@@ -7,7 +7,7 @@ import streamlit as st
 st.set_page_config(page_title="Viewer CSV", layout="wide")
 
 # ====== KONFIGURASI ======
-FOLDER_CSV = "../data mikro tabulasi"  # ganti ke folder CSV Anda
+FOLDER_CSV = "/home/boms/Documents/share/Tabulasi Data SE"  # ganti ke folder CSV Anda
 MAX_OPSI_DROPDOWN = 200  # kolom dengan unique <= ini dipakai multiselect
 BARIS_PREVIEW = 1000  # batas baris yang ditampilkan di tabel
 # =========================

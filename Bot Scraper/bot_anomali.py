@@ -330,7 +330,7 @@ def jalankan_scraping_anomali() -> tuple[pd.DataFrame, pd.DataFrame]:
     sesi browser. Mengembalikan (df_usaha, df_keluarga) mentah."""
     with sync_playwright() as p:
         browser = p.chromium.launch(
-            headless=False, args=["--disable-blink-features=AutomationControlled"]
+            headless=True, args=["--disable-blink-features=AutomationControlled"]
         )
         context = browser.new_context(
             accept_downloads=True,
