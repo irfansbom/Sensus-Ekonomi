@@ -73,11 +73,7 @@ NOTIFY_MAX_LEN = 300
 
 # Tutup browser dan login ulang setiap N baris/assignment.
 # Contoh: 2, 5, 10. Set 0 untuk tidak pernah relogin otomatis.
-<<<<<<< HEAD
 RELOGIN_EVERY_N_ROWS = 20
-=======
-RELOGIN_EVERY_N_ROWS = 10
->>>>>>> 80f5ea88aaa40015d9eb484a2f0520265172e776
 
 VALUE_CODES = [
     "26a", "26b", "26c", "26d", "26e",

@@ -1,9 +1,11 @@
 *.csv
 *.xlsx
 *.json
+*.parquet
 **/*.log
 **/*.csv
 **/*.xlsx
 **/*.db
 **/*.json
 **/*.env
+**/*.parquet
